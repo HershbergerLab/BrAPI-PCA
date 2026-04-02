@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <meta charset="utf-8">
+  <title>Transcriptomics PCA</title>
+
+  <link rel="stylesheet" href="css/style.css">
+
+  <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/ml-pca"></script>
+</head>
+
+<body>
+
+  <div class="app">
+
+    <!-- LOADING OVERLAY -->
+    <div id="loading-modal" class="loading-modal hidden">
+      <div class="loading-content">
+        <div class="spinner"></div>
+        <p>Loading data...</p>
+      </div>
+    </div>
+
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+      <div class="logo">BrAPI PCA</div>
+
+      <button class="nav-item active">
+        <span>PCA</span>
+      </button>
+    </div>
+
+    <!-- MAIN CONTENT -->
+    <div class="content">
+
+      <!-- IMPORT PANEL -->
+      <div class="card upload">
+        <div class="upload-container">
+
+          <h2 class="upload-title">Data Import</h2>
+          <p class="upload-subtitle">
+            Load transcriptomics matrix from BrAPI or upload a file
+          </p>
+
+          <div class="divider"></div>
+
+          <!-- BRAPI SECTION -->
+          <div class="upload-section">
+            <label class="upload-label">Username</label>
+            <input id="brapi_username">
+
+            <label class="upload-label">Password</label>
+            <input id="brapi_password" type="password">
+
+            <label class="upload-label">BrAPI URL</label>
+            <input id="brapi_url" placeholder="http://localhost:8080">
+          </div>
+
+          <div class="upload-section">
+            <label class="upload-label">Instance ID</label>
+            <input id="protocol_id">
+          </div>
+
+          <div id="upload-success" class="success-banner hidden">
+            BrAPI Data Loaded
+          </div>
+
+          <button class="upload-button" id="btn-load-brapi">
+            Import From BrAPI
+          </button>
+
+          <div class="divider"></div>
+
+          <!-- FILE UPLOAD -->
+          <div class="upload-section">
+            <label class="upload-label">
+              Upload Expression Matrix
+            </label>
+
+            <input type="file" id="file_input">
+
+            <button class="upload-button" id="btn-load-file">
+              Load File
+            </button>
+          </div>
+
+          <div class="divider"></div>
+
+          <!-- FILTERS -->
+          <div class="filter-container">
+            <h3 class="filter-title">Filtering</h3>
+
+            <!-- KEEP GENES -->
+            <div class="filter-group">
+              <label class="filter-label">
+                Keep Gene IDs
+                <span class="filter-hint">One per line</span>
+              </label>
+              <textarea
+                id="keep_genes"
+                rows="3"
+                placeholder="TP53\nBRCA1\nMYC">
+              </textarea>
+            </div>
+
+            <!-- DROP GENES -->
+            <div class="filter-group">
+              <label class="filter-label">
+                Drop Gene IDs
+                <span class="filter-hint">One per line</span>
+              </label>
+              <textarea
+                id="drop_genes"
+                rows="3"
+                placeholder="GAPDH\nACTB">
+              </textarea>
+            </div>
+
+            <!-- NUMERIC FILTERS -->
+            <div class="filter-grid">
+
+              <div class="filter-group">
+                <label class="filter-label">
+                  Minimum Mean Expression
+                </label>
+                <input
+                  type="number"
+                  id="min_mean"
+                  value="0"
+                  step="0.01">
+              </div>
+
+              <div class="filter-group">
+                <label class="filter-label">
+                  Minimum Variance
+                </label>
+                <input
+                  type="number"
+                  id="min_variance"
+                  value="0"
+                  step="0.01">
+              </div>
+
+            </div>
+
+            <!-- TOP VARIABLE GENES -->
+            <div class="filter-group">
+              <label class="filter-label">
+                Top Variable Genes
+              </label>
+              <input id="gene_filter" type="number" value="0">
+            </div>
+
+            <button class="upload-button" id="btn-run-pca">
+              Run PCA
+            </button>
+
+          </div>
+        </div>
+      </div>
+
+      <!-- PCA GRAPH -->
+      <div class="card pca-graph">
+
+        <h3>PCA Controls</h3>
+
+        <div class="axis-controls">
+
+          <div class="axis-row">
+            <label class="axis-label">X Axis</label>
+            <div class="select-wrapper">
+              <select id="pc_x"></select>
+            </div>
+          </div>
+
+          <div class="axis-row">
+            <label class="axis-label">Y Axis</label>
+            <div class="select-wrapper">
+              <select id="pc_y"></select>
+            </div>
+          </div>
+
+          <div class="axis-row">
+            <label class="axis-label">Point Size</label>
+            <input
+              type="range"
+              id="point_size"
+              min="3"
+              max="20"
+              value="8">
+          </div>
+
+          <div class="axis-row">
+            <label>
+              <input type="checkbox" id="show_labels">
+              Show sample labels
+            </label>
+          </div>
+
+        </div>
+
+        <div class="divider"></div>
+
+        <!-- TABS -->
+        <div class="tab-bar">
+
+
+          <button class="nav-item active" data-tab="pca_tab">
+            PCA
+          </button>
+
+          <button class="nav-item" data-tab="scree_tab">
+            Scree
+          </button>
+
+          <button class="nav-item" data-tab="values_tab">
+            Values
+          </button>
+
+          <button class="nav-item" data-tab="loadings_tab">
+            Loadings
+          </button>
+
+        </div>
+
+        <!-- TAB CONTENT -->
+        <div id="pca_tab">
+          <div id="pca_plot"></div>
+        </div>
+
+        <div id="scree_tab" style="display:none">
+          <div id="scree_plot"></div>
+        </div>
+
+        <div id="values_tab" style="display:none">
+          <table id="values_table"></table>
+        </div>
+
+        <div id="loadings_tab" style="display:none">
+          <table id="loadings_table"></table>
+        </div>
+
+        <button
+          class="upload-button"
+          onclick="downloadPCAValues()">
+          Download PCA Values
+        </button>
+
+      </div>
+
+    </div>
+  </div>
+
+  <!-- SCRIPTS -->
+  <script src="js/pca-wrapper.js"></script>
+  <script src="https://cdn.plot.ly/plotly-2.32.0.min.js"></script>
+
+  <script src="js/brapi.js"></script>
+  <script src="js/loader.js"></script>
+  <script src="js/pca.js"></script>
+  <script src="js/plots.js"></script>
+  <script src="js/tables.js"></script>
+  <script src="js/tabs.js"></script>
+  <script src="js/app.js"></script>
+
+</body>
+
+</html>
