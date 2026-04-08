@@ -48,13 +48,14 @@
 
           <!-- BRAPI SECTION -->
           <div class="upload-section">
+            <h3 class="upload-title">BRAPI</h2>
             <label class="upload-label">Username</label>
             <input id="brapi_username">
 
             <label class="upload-label">Password</label>
             <input id="brapi_password" type="password">
 
-            <label class="upload-label">BrAPI URL</label>
+            <label class="upload-label">BrAPI Server URL</label>
             <input id="brapi_url" placeholder="http://localhost:8080">
           </div>
 
@@ -75,16 +76,21 @@
 
           <!-- FILE UPLOAD -->
           <div class="upload-section">
+            <h3 class="upload-title">Upload from File</h3>
             <label class="upload-label">
               Upload Expression Matrix
             </label>
 
             <input type="file" id="file_input">
+            
+          </div>
+            <div id="file-upload-success" class="success-banner hidden">
+              File Data Loaded
+            </div>
 
             <button class="upload-button" id="btn-load-file">
               Load File
             </button>
-          </div>
 
           <div class="divider"></div>
 
@@ -96,26 +102,22 @@
             <div class="filter-group">
               <label class="filter-label">
                 Keep Gene IDs
-                <span class="filter-hint">One per line</span>
               </label>
-              <textarea
-                id="keep_genes"
-                rows="3"
-                placeholder="TP53\nBRCA1\nMYC">
-              </textarea>
+              <div class="chip-input" id="keep_genes_container">
+                <input type="text" id="keep_genes_input" placeholder="Type gene name..." />
+              </div>
+              <div class="autocomplete-list" id="keep_genes_suggestions"></div>
             </div>
 
             <!-- DROP GENES -->
             <div class="filter-group">
               <label class="filter-label">
                 Drop Gene IDs
-                <span class="filter-hint">One per line</span>
               </label>
-              <textarea
-                id="drop_genes"
-                rows="3"
-                placeholder="GAPDH\nACTB">
-              </textarea>
+              <div class="chip-input" id="drop_genes_container">
+                <input type="text" id="drop_genes_input" placeholder="Type gene name..." />
+              </div>
+              <div class="autocomplete-list" id="drop_genes_suggestions"></div>
             </div>
 
             <!-- NUMERIC FILTERS -->

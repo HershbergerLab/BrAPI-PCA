@@ -27,7 +27,7 @@ function updatePCAPlot(pcaScores) {
     };
 
     const layout = {
-        title: `PCA Plot: PC${xIndex+1} vs PC${yIndex+1}`,
+        title: `PC${xIndex+1} vs PC${yIndex+1}`,
         xaxis: { title: `PC${xIndex+1}` },
         yaxis: { title: `PC${yIndex+1}` },
         hovermode: 'closest'

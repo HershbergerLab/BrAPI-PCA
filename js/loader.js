@@ -154,24 +154,56 @@ function loadFile(){
 
 function parseCSV(text){
 
-    const rows =
-        text.trim().split("\n");
 
-    genes = rows[0].split("\t").slice(1);
+    const rows = text.trim().split("\n");
+
+    // 🔥 Detect delimiter
+    const delimiter = rows[0].includes("\t") ? "\t" : ",";
+
+    const header = rows[0].split(delimiter);
+
+    console.log("Detected delimiter:", delimiter);
+
+    // Identify where gene columns start
+    // Assuming genes start AFTER known metadata columns
+    const metadataCols = ["sample_name", "device_id", "comments"];
+
+    const geneStartIdx = header.findIndex(h => !metadataCols.includes(h));
+
+    if (geneStartIdx === -1) {
+        alert("Could not detect gene columns");
+        return;
+    }
+
+    // Extract genes
+    genes = header.slice(geneStartIdx);
 
     matrix = [];
     samples = [];
 
-    for(let i=1;i<rows.length;i++){
+    for (let i = 1; i < rows.length; i++) {
 
-        const cols = rows[i].split("\t");
+        if (!rows[i].trim()) continue;
 
+        const cols = rows[i].split(delimiter);
+
+        // Sample name is first column
         samples.push(cols[0]);
 
-        matrix.push(
-            cols.slice(1).map(Number)
-        );
+        const values = cols.slice(geneStartIdx).map(v => {
+            if (v === "" || v === null) return 0;
+            const num = Number(v);
+            return Number.isFinite(num) ? num : 0;
+        });
+
+        matrix.push(values);
     }
+    showFileUploadSuccess();
+
+    console.log("File parsed:");
+    console.log("Samples:", samples.length);
+    console.log("Genes:", genes.length);
+    console.log("Matrix rows:", matrix.length);
 }
 
 function showLoading() {
@@ -184,4 +216,8 @@ function hideLoading() {
 
 function showSuccess() {
   document.getElementById("upload-success").classList.remove("hidden");
+}
+
+function showFileUploadSuccess() {
+    document.getElementById("file-upload-success").classList.remove("hidden");
 }

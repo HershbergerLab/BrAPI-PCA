@@ -2,15 +2,30 @@
 
 let pcaScores = [];
 let pcaLoadings = [];
+let getKeepGenes;
+let getDropGenes;
 
 document.addEventListener("DOMContentLoaded", () => {
   initUI();
-  initTabs();
+  //initTabs();
 });
 
 function initUI() {
-  bindButtons();
-  initTabs();
+    bindButtons();
+    initTabs();
+    bindPCAControls();
+
+    getKeepGenes = createChipInput({
+        inputId: "keep_genes_input",
+        containerId: "keep_genes_container",
+        suggestionId: "keep_genes_suggestions"
+    });
+
+    getDropGenes = createChipInput({
+        inputId: "drop_genes_input",
+        containerId: "drop_genes_container",
+        suggestionId: "drop_genes_suggestions"
+    });
 }
 
 /* ---------- BUTTON BINDING ---------- */
@@ -22,6 +37,26 @@ function bindButtons() {
   //bindClick("btn-download-pca", downloadPCAValues);
 }
 
+function bindPCAControls() {
+  const controls = [
+    "pc_x",
+    "pc_y",
+    "point_size",
+    "show_labels"
+  ];
+
+  controls.forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+
+    el.addEventListener("change", () => {
+      if (pcaScores) {
+        updatePCAPlot(pcaScores);
+      }
+    });
+  });
+}
+
 /* ---------- HELPERS ---------- */
 
 function bindClick(id, handler) {
@@ -29,6 +64,80 @@ function bindClick(id, handler) {
   if (!el) return;
 
   el.addEventListener("click", handler);
+}
+
+function createChipInput({ inputId, containerId, suggestionId }) {
+    const input = document.getElementById(inputId);
+    const container = document.getElementById(containerId);
+    const suggestionBox = document.getElementById(suggestionId);
+
+    let selected = new Set();
+
+    function renderChips() {
+        container.querySelectorAll(".chip").forEach(e => e.remove());
+
+        selected.forEach(gene => {
+            const chip = document.createElement("div");
+            chip.className = "chip";
+            chip.innerHTML = `${gene} <span data-gene="${gene}">×</span>`;
+
+            chip.querySelector("span").onclick = () => {
+                selected.delete(gene);
+                renderChips();
+            };
+
+            container.insertBefore(chip, input);
+        });
+    }
+
+    function showSuggestions(value) {
+        suggestionBox.innerHTML = "";
+
+        if (!value) return;
+
+        const matches = genes
+            .filter(g => g.toLowerCase().includes(value.toLowerCase()))
+            .slice(0, 20);
+
+        matches.forEach(gene => {
+            const item = document.createElement("div");
+            item.className = "autocomplete-item";
+            item.textContent = gene;
+
+            item.onclick = () => {
+                selected.add(gene);
+                input.value = "";
+                suggestionBox.innerHTML = "";
+                renderChips();
+            };
+
+            suggestionBox.appendChild(item);
+        });
+    }
+
+    input.addEventListener("input", () => {
+        showSuggestions(input.value);
+    });
+
+    input.addEventListener("keydown", e => {
+        if (e.key === "Enter" && input.value.trim()) {
+            selected.add(input.value.trim());
+            input.value = "";
+            suggestionBox.innerHTML = "";
+            renderChips();
+        }
+
+        // Backspace deletes last chip
+        if (e.key === "Backspace" && input.value === "") {
+            const last = Array.from(selected).pop();
+            if (last) {
+                selected.delete(last);
+                renderChips();
+            }
+        }
+    });
+
+    return () => Array.from(selected);
 }
 
 /* -----------------------------
@@ -43,8 +152,8 @@ function parseGeneList(text) {
 
 function getFilters() {
     return {
-        keepGenes: parseGeneList(document.getElementById("keep_genes").value),
-        dropGenes: parseGeneList(document.getElementById("drop_genes").value),
+        keepGenes: getKeepGenes ? getKeepGenes() : [],
+        dropGenes: getDropGenes ? getDropGenes() : [],
         minMeanExpression: parseFloat(document.getElementById("min_mean").value) || 0,
         minVariance: parseFloat(document.getElementById("min_variance").value) || 0,
         topGenes: parseInt(document.getElementById("gene_filter").value) || 0
@@ -257,6 +366,10 @@ function runPCA() {
     // }
 
     // Remove true zero-variance columns
+    console.log("Matrix BEFORE variance filter:", dataMatrix.slice(0,5));
+    console.log("Genes BEFORE variance filter:", geneList);
+    console.log("Num rows:", dataMatrix.length);
+    console.log("Num cols:", dataMatrix[0]?.length);
     let { filteredMatrix, filteredGenes } = removeZeroVarianceColumns(dataMatrix, geneList);
     if (!filteredMatrix.length || !filteredMatrix[0].length) {
         console.warn("All columns filtered out. Nothing to run PCA on.");
